@@ -219,22 +219,27 @@ function drawPlayer(ctx, state, player, t) {
 }
 
 function drawBall(ctx, ball, t) {
-  // Shadow on the ground: shrinks and fades as the ball climbs.
-  const shadowScale = Math.max(0.35, 1 - ball.z / 220);
-  ctx.fillStyle = `rgba(0, 0, 0, ${0.32 * shadowScale})`;
+  // The ball grows with its height, so a lobbed ball reads clearly bigger
+  // than a ground ball even when the screenshot shrinks to the contact sheet.
+  const drawnRadius = BALL_RADIUS * (1 + ball.z / 120);
+
+  // Shadow on the ground: a dark, bold ellipse that stays obvious while the
+  // ball is up, so the height reads even in a still image.
+  const shadowScale = Math.max(0.6, 1 - ball.z / 300);
+  ctx.fillStyle = `rgba(0, 0, 0, ${(0.5 * shadowScale).toFixed(2)})`;
   ctx.beginPath();
-  ctx.arc(ball.x, ball.y, BALL_RADIUS * shadowScale + 2, 0, Math.PI * 2);
+  ctx.ellipse(ball.x, ball.y, drawnRadius * 1.3, drawnRadius * 0.7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Motion blur: ghost balls behind a fast ball.
-  const speed = Math.hypot(ball.vx, ball.vy);
-  if (speed > 380) {
-    const steps = 2;
-    for (let i = 1; i <= steps; i++) {
-      const alpha = 0.22 - i * 0.08;
-      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+  // Motion blur: fading ghost circles along the ball's recorded trail, so a
+  // fast ball reads as moving even in a frozen frame.
+  if (ball.trail.length >= 2) {
+    for (let i = 0; i < ball.trail.length; i++) {
+      const point = ball.trail[i];
+      const alpha = (i / ball.trail.length) * 0.22;
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
       ctx.beginPath();
-      ctx.arc(ball.x - (ball.vx / speed) * i * 14, ball.y - ball.z - (ball.vy / speed) * i * 14, BALL_RADIUS - 1, 0, Math.PI * 2);
+      ctx.arc(point.x, point.y - point.z, drawnRadius * 0.75, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -243,7 +248,7 @@ function drawBall(ctx, ball, t) {
   const ballY = ball.y - ball.z;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(ball.x, ballY, BALL_RADIUS, 0, Math.PI * 2);
+  ctx.arc(ball.x, ballY, drawnRadius, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#1c1c1c';
   ctx.lineWidth = 2;
@@ -252,7 +257,7 @@ function drawBall(ctx, ball, t) {
   const spin = (t * 3 + ball.x * 0.02) % (Math.PI * 2);
   ctx.fillStyle = '#1c1c1c';
   ctx.beginPath();
-  ctx.arc(ball.x + Math.cos(spin) * 3.5, ballY + Math.sin(spin) * 3.5, 2.6, 0, Math.PI * 2);
+  ctx.arc(ball.x + Math.cos(spin) * drawnRadius * 0.44, ballY + Math.sin(spin) * drawnRadius * 0.44, drawnRadius * 0.33, 0, Math.PI * 2);
   ctx.fill();
 
   // Height tag on a lobbed ball so the height reads even in a still image.
@@ -260,7 +265,7 @@ function drawBall(ctx, ball, t) {
     ctx.fillStyle = '#ffd94d';
     ctx.font = 'bold 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('▲', ball.x, ballY - BALL_RADIUS - 10);
+    ctx.fillText('▲', ball.x, ballY - drawnRadius - 10);
   }
 }
 
@@ -331,6 +336,16 @@ export function renderGame(ctx, state, input, crowd, t) {
   renderCrowd(ctx, crowd, t);
   drawPitchStripes(ctx);
   drawPitchMarkings(ctx);
+  // A goal flashes a gold border around the pitch, so the goal moment reads
+  // as a celebration at a glance instead of looking like any other frame.
+  if (state.phase === 'goal') {
+    ctx.save();
+    ctx.strokeStyle = '#ffd94d';
+    ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(t * 8));
+    ctx.lineWidth = 6;
+    ctx.strokeRect(PITCH.x, PITCH.y, PITCH.width, PITCH.height);
+    ctx.restore();
+  }
   drawGoalNet(ctx, 'left', state.netRipple.left, t);
   drawGoalNet(ctx, 'right', state.netRipple.right, t);
   drawPassTrail(ctx, state.ball);

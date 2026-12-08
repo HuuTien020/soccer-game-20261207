@@ -109,4 +109,4 @@ export const FORMATION = {
 export const ROLES = ['GK', 'DF', 'MF', 'FW1', 'FW2'];
 export const SHIRT_NUMBERS = { GK: 1, DF: 4, MF: 8, FW1: 9, FW2: 11 };
 
-export const SHOT_NAMES = ['1-cover.jpg', '2-pass.jpg', '3-lob.jpg', '4-goal.jpg'];
+export const SHOT_NAMES = ['1-cover.jpg', '2-fulltime.jpg', '3-lob.jpg', '4-goal.jpg'];

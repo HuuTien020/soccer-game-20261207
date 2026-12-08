@@ -41,12 +41,19 @@ export function updateCrowdExcitement(crowd, target, dt) {
   crowd.excitement += (target - crowd.excitement) * Math.min(1, dt * 1.4);
 }
 
+// Deterministic 0..1 hash, so confetti lands the same way every render.
+function hash01(n) {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
 // Draws both stands. `t` is the running clock (seconds); jump height scales
 // with excitement, so a goal visibly lifts the crowd.
 export function renderCrowd(ctx, crowd, t) {
   const excitement = crowd.excitement;
   for (const member of crowd.members) {
-    const jump = Math.max(0, Math.sin(t * member.speed + member.phase)) * excitement * 7;
+    // A goal lifts the whole stand: up to ~12px jumps at full excitement.
+    const jump = Math.max(0, Math.sin(t * member.speed + member.phase)) * (1.5 + excitement * 10.5);
     const y = member.y - jump;
     // Body: a little dot of shirt colour with a darker head.
     ctx.fillStyle = member.shirt;
@@ -57,22 +64,38 @@ export function renderCrowd(ctx, crowd, t) {
     ctx.beginPath();
     ctx.arc(member.x, y - 3.4, 2.1, 0, Math.PI * 2);
     ctx.fill();
-    // Flag bearers wave their flags harder when the crowd is up.
+    // Flag bearers wave their flags harder — and bigger — when the crowd is up.
     if (member.hasFlag) {
+      const flagScale = 1 + excitement * 0.5;
       const wave = Math.sin(t * 5 + member.flagPhase) * (2 + excitement * 5);
       ctx.strokeStyle = '#e8e2d4';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(member.x, y - 2);
-      ctx.lineTo(member.x, y - 15);
+      ctx.lineTo(member.x, y - 15 * flagScale);
       ctx.stroke();
       ctx.fillStyle = member.flagColor;
       ctx.beginPath();
-      ctx.moveTo(member.x, y - 15);
-      ctx.lineTo(member.x + 9, y - 12 + wave * 0.4);
-      ctx.lineTo(member.x, y - 9);
+      ctx.moveTo(member.x, y - 15 * flagScale);
+      ctx.lineTo(member.x + 9 * flagScale, y - 12 * flagScale + wave * 0.4);
+      ctx.lineTo(member.x, y - 9 * flagScale);
       ctx.closePath();
       ctx.fill();
+    }
+  }
+  // A goal erupts confetti over the stands and the pitch: ~64 pieces falling
+  // with the clock, deterministic so the frozen goal shot renders the same
+  // confetti every time.
+  if (excitement > 0.7) {
+    for (let i = 0; i < 64; i++) {
+      const x = 40 + hash01(i) * (CANVAS_WIDTH - 80);
+      const y = 60 + ((hash01(i + 1000) * 480 + t * 55) % 520);
+      ctx.fillStyle = FLAG_COLORS[i % FLAG_COLORS.length];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(hash01(i + 2000) * Math.PI + t * (hash01(i + 3000) > 0.5 ? 1 : -1));
+      ctx.fillRect(-3, -2, 6, 4);
+      ctx.restore();
     }
   }
 }

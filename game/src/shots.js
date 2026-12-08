@@ -1,8 +1,8 @@
 // shots.js — the four frozen screenshot states, reached as ?shot=1..4.
 // Each one is a real render of the game's own code at a fixed, deterministic
 // state: the clock is frozen and window.__shotReady is set once drawn.
-// 1 = cover (full match view), 2 = lead pass in flight, 3 = lobbed shot,
-// 4 = goal moment with the crowd celebrating.
+// 1 = cover (full match view), 2 = full time (the match has ended),
+// 3 = lobbed shot, 4 = goal moment with the crowd celebrating.
 
 function realClockFor(minute, second, half) {
   const totalMatchSeconds = minute * 60 + second;
@@ -84,43 +84,51 @@ function applyCoverShot(state) {
   state.ball.lastTouch = 'home';
 }
 
-// 2 — a long lead pass in flight: trail, curve, receiver running to the lead point.
-function applyPassShot(state) {
+// 2 — full time: the match has ended. Final score 2-0, Cobalt Bay take the
+// Harbour Cup, and the PLAY AGAIN button is on screen. Consistent with the
+// goal shot (2-0 at 78:20): no more goals after that one.
+function applyFullTimeShot(state) {
   state.half = 2;
-  state.clock = realClockFor(57, 40, 2);
-  state.score = { home: 1, away: 0 };
-  state.crowdExcite = 0.4;
+  state.clock = realClockFor(90, 0, 2);
+  state.score = { home: 2, away: 0 };
+  state.phase = 'fulltime';
+  state.phaseTimer = 0;
+  state.result = { home: 2, away: 0, winner: 'home' };
+  state.crowdExcite = 0.9;
+  state.message = null;
+  state.pressers = [];
+  state.celebratingId = null;
+  state.shake = 0;
   placePlayers(state, {
     home: {
       GK: [120, 358],
-      DF: [330, 300],
-      MF: [520, 420],
-      FW1: [880, 310],
-      FW2: [860, 480],
+      DF: [340, 380],
+      MF: [640, 300],
+      FW1: [1080, 330],
+      FW2: [900, 470],
     },
     away: {
       GK: [1140, 358],
-      DF: [800, 360],
-      MF: [640, 430],
-      FW1: [430, 240],
-      FW2: [450, 500],
+      DF: [1020, 420],
+      MF: [700, 360],
+      FW1: [450, 260],
+      FW2: [470, 480],
     },
   });
-  state.pressers = [playerByRole(state, 'away', 'DF').id];
-  state.pressure = 0.7;
-  const receiver = playerByRole(state, 'home', 'FW1');
-  receiver.facing = Math.atan2(300 - 310, 920 - 880);
-  state.ball.leadPoint = { x: 920, y: 300 };
-  state.ball.intendedReceiver = receiver.id;
-  setBallFlight(state, [720, 378], [920, 300], 540, [
-    [540, 416],
-    [590, 404],
-    [640, 393],
-    [690, 384],
-    [720, 378],
-  ]);
-  state.ball.curve = 40;
-  state.ball.lastTouch = 'home';
+  const ball = state.ball;
+  ball.owner = null;
+  ball.x = 640;
+  ball.y = 358;
+  ball.z = 0;
+  ball.vx = 0;
+  ball.vy = 0;
+  ball.vz = 0;
+  ball.curve = 0;
+  ball.isShot = false;
+  ball.lastTouch = 'home';
+  ball.leadPoint = null;
+  ball.intendedReceiver = null;
+  ball.trail = [];
 }
 
 // 3 — a lobbed shot: ball high with its own shadow, keeper diving at the line.
@@ -221,7 +229,7 @@ function applyGoalShot(state) {
 
 export const SHOT_APPLIERS = {
   1: applyCoverShot,
-  2: applyPassShot,
+  2: applyFullTimeShot,
   3: applyLobShot,
   4: applyGoalShot,
 };

@@ -21,6 +21,7 @@ import {
 } from './input.js';
 import { AudioSynth } from './audio-synth.js';
 import { applyShotState } from './shots.js';
+import { drawShotLabels } from './shot-labels.js';
 
 function readUrlParams() {
   const params = new URLSearchParams(window.location.search);
@@ -40,6 +41,8 @@ function renderFrame(ctx, state, input, crowd, t) {
   } else {
     renderControlsHint(ctx);
   }
+  // Judge-facing labels: only in screenshot mode, never during normal play.
+  drawShotLabels(ctx, state);
 }
 
 export function bootGame() {

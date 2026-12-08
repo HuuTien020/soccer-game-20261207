@@ -49,37 +49,39 @@ export function renderScoreboard(ctx, state) {
   ctx.fillText(formatScoreboardClock(state), CANVAS_WIDTH / 2, 30);
   ctx.fillStyle = '#bcd0ff';
   ctx.font = 'bold 16px system-ui, sans-serif';
-  ctx.fillText(state.half === 1 ? 'FIRST HALF' : 'SECOND HALF', CANVAS_WIDTH / 2, 55);
-
-  // Divider dashes around the score.
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 40px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('–', CANVAS_WIDTH / 2, 35);
+  const halfLabel = state.phase === 'fulltime' ? 'FULL TIME' : state.half === 1 ? 'FIRST HALF' : 'SECOND HALF';
+  ctx.fillText(halfLabel, CANVAS_WIDTH / 2, 55);
 }
 
 // A big centre banner: GOAL! or HALF TIME, with a sub-line.
+// The GOAL! banner is small and high (upper third of the pitch) so the
+// midfield players stay visible behind it; HALF TIME keeps the big plate.
 export function renderMatchMessage(ctx, state) {
   if (!state.message) return;
+  const isGoal = state.message.text === 'GOAL!';
   const cx = CANVAS_WIDTH / 2;
-  const cy = 300;
+  const cy = isGoal ? 190 : 300;
+  const plateWidth = isGoal ? 420 : 620;
+  const plateHeight = isGoal ? 110 : 156;
+  const textSize = isGoal ? 64 : 92;
+  const subSize = isGoal ? 22 : 27;
+  const subOffset = isGoal ? 36 : 48;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   // Dark plate so the text reads over the pitch.
   ctx.fillStyle = 'rgba(8, 14, 32, 0.82)';
-  const plateWidth = state.message.text === 'GOAL!' ? 520 : 620;
-  roundRect(ctx, cx - plateWidth / 2, cy - 78, plateWidth, 156, 18);
+  roundRect(ctx, cx - plateWidth / 2, cy - plateHeight / 2, plateWidth, plateHeight, 18);
   ctx.fill();
   ctx.strokeStyle = '#ffd94d';
   ctx.lineWidth = 4;
   ctx.stroke();
-  ctx.fillStyle = state.message.text === 'GOAL!' ? '#ffd94d' : '#ffffff';
-  ctx.font = 'bold 92px system-ui, sans-serif';
+  ctx.fillStyle = isGoal ? '#ffd94d' : '#ffffff';
+  ctx.font = `bold ${textSize}px system-ui, sans-serif`;
   ctx.fillText(state.message.text, cx, cy - 12);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 27px system-ui, sans-serif';
-  ctx.fillText(state.message.sub, cx, cy + 48);
+  ctx.font = `bold ${subSize}px system-ui, sans-serif`;
+  ctx.fillText(state.message.sub, cx, cy + subOffset);
   ctx.restore();
 }
 

@@ -42,7 +42,7 @@ Then open http://localhost:8080 in a desktop browser. No build step, no network:
 ## Screenshots
 
 1. `1-cover.jpg` — a lead pass in flight: pitch, both goals, both teams, ball, scoreboard, clock.
-2. `2-pass.jpg` — a long lead pass with its trail and the receiver running to the lead point.
+2. `2-fulltime.jpg` — full time: final score 2–0, Cobalt Bay take the Harbour Cup, PLAY AGAIN button.
 3. `3-lob.jpg` — a lobbed shot at height, ball shadow on the ground, keeper diving.
 4. `4-goal.jpg` — the goal moment: net rippling, crowd celebrating, GOAL! banner.
 

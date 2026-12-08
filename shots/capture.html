@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Capture (TEMPORARY)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; }
+  iframe { width: 1280px; height: 720px; border: 1px solid #888; display: block; }
+  #status { font-size: 18px; margin: 12px 0; }
+  button { font-size: 18px; padding: 8px 20px; }
+</style>
+</head>
+<body>
+<h1>TEMPORARY screenshot capture — NOT part of the entry</h1>
+<p>This helper page exists only to take the game's screenshots. It is not part
+of the submission and must be deleted from the work directory and the repo
+before bundling. Press Start to capture all 4 shots, or open with
+<code>?only=N</code> to capture a single shot.</p>
+<p id="status">Press Start to capture all 4 shots.</p>
+<button id="start">Start capture</button>
+<iframe id="frame" src="about:blank" title="game frame"></iframe>
+<script>
+const SHOTS = [
+  { n: 1, name: '1-cover.jpg' },
+  { n: 2, name: '2-fulltime.jpg' },
+  { n: 3, name: '3-lob.jpg' },
+  { n: 4, name: '4-goal.jpg' },
+];
+const params = new URLSearchParams(location.search);
+const only = parseInt(params.get('only') || '0', 10);
+const list = only >= 1 && only <= 4 ? SHOTS.filter((s) => s.n === only) : SHOTS;
+const frame = document.getElementById('frame');
+const status = document.getElementById('status');
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitReady() {
+  for (let i = 0; i < 100; i++) {
+    try {
+      if (frame.contentWindow && frame.contentWindow.__shotReady) return true;
+    } catch (e) {
+      // Cross-origin or not loaded yet: keep waiting.
+    }
+    await sleep(200);
+  }
+  return false;
+}
+
+function download(canvas, filename) {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        resolve(false);
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      resolve(true);
+    }, 'image/jpeg', 0.85);
+  });
+}
+
+async function run() {
+  document.getElementById('start').disabled = true;
+  const done = [];
+  for (const shot of list) {
+    status.textContent = 'Loading shot ' + shot.n + ' ...';
+    frame.src = '../game/index.html?shot=' + shot.n + '&seed=7';
+    const ready = await waitReady();
+    if (!ready) {
+      status.textContent = 'ERROR: shot ' + shot.n + ' never became ready';
+      return;
+    }
+    await sleep(400);
+    const canvas = frame.contentDocument.getElementById('game');
+    const saved = await download(canvas, shot.name);
+    status.textContent = 'Captured ' + shot.name + ' (' + (saved ? 'download started' : 'FAILED') + ')';
+    done.push(shot.name);
+    // A few seconds between downloads: the browser keeps each file that way.
+    await sleep(3000);
+  }
+  status.textContent = 'DONE — all ' + done.length + ' screenshots downloaded.';
+}
+
+document.getElementById('start').addEventListener('click', run);
+</script>
+</body>
+</html>
