@@ -16,12 +16,14 @@
 <button id="start">Start capture</button>
 <iframe id="frame" src="about:blank"></iframe>
 <script>
+  const params = new URLSearchParams(window.location.search);
+  const only = Number.parseInt(params.get('only') || '0', 10);
   const SHOTS = [
     { n: 1, name: '1-cover.jpg' },
     { n: 2, name: '2-pass.jpg' },
     { n: 3, name: '3-lob.jpg' },
     { n: 4, name: '4-goal.jpg' },
-  ];
+  ].filter((s) => !only || s.n === only);
   const status = document.getElementById('status');
   const frame = document.getElementById('frame');
 
@@ -72,7 +74,7 @@
       const canvas = frame.contentDocument.getElementById('game');
       const size = await downloadCanvas(canvas, shot.name);
       status.textContent = 'Captured ' + shot.name + ' (' + size + ' bytes).';
-      await new Promise((r) => setTimeout(r, 800));
+      await new Promise((r) => setTimeout(r, 3000));
     }
     status.textContent = 'DONE — all 4 screenshots downloaded.';
   }
