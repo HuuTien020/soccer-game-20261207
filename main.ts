@@ -4,7 +4,7 @@
 // Node 22 standard library only; nothing is installed before it runs.
 // It runs twice and both runs must write the same bytes, so it copies files
 // byte for byte and the dossier is deterministic.
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -46,7 +46,11 @@ function main(): void {
     throw new Error('screenshots/ is empty');
   }
 
-  rmSync(OUT_DIR, { recursive: true, force: true });
+  // NOTE: do NOT rmSync OUT_DIR. On the grader /output is a mount point and
+  // rmSync on a mount point throws EBUSY ("Device or resource busy") → the
+  // program exits 1 before doing anything (this killed the first submission:
+  // "execution 1: the program exited with code 1"). The kit starter just
+  // mkdirs and copies over, and that is what we do here.
   mkdirSync(OUT_DIR, { recursive: true });
 
   const gameCount = copyTree(gameDir, join(OUT_DIR, 'game'));
