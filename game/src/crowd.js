@@ -52,21 +52,28 @@ function hash01(n) {
 export function renderCrowd(ctx, crowd, t) {
   const excitement = crowd.excitement;
   for (const member of crowd.members) {
-    // A goal lifts the whole stand: up to ~12px jumps at full excitement.
-    const jump = Math.max(0, Math.sin(t * member.speed + member.phase)) * (1.5 + excitement * 10.5);
+    // A goal lifts the whole stand: up to ~16px jumps at full excitement,
+    // so the erupting stand reads clearly taller than a murmuring one.
+    const jump = Math.max(0, Math.sin(t * member.speed + member.phase)) * (1.5 + excitement * 14.5);
     const y = member.y - jump;
+    // Bodies swell a little with excitement, so an erupting stand reads
+    // denser and brighter than a murmuring one.
+    const bodyScale = 1 + excitement * 0.25;
     // Body: a little dot of shirt colour with a darker head.
     ctx.fillStyle = member.shirt;
     ctx.beginPath();
-    ctx.arc(member.x, y, 3.4, 0, Math.PI * 2);
+    ctx.arc(member.x, y, 3.4 * bodyScale, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#2b2118';
     ctx.beginPath();
-    ctx.arc(member.x, y - 3.4, 2.1, 0, Math.PI * 2);
+    ctx.arc(member.x, y - 3.4 * bodyScale, 2.1 * bodyScale, 0, Math.PI * 2);
     ctx.fill();
-    // Flag bearers wave their flags harder — and bigger — when the crowd is up.
-    if (member.hasFlag) {
-      const flagScale = 1 + excitement * 0.5;
+    // Flag bearers wave their flags harder — and bigger — when the crowd is
+    // up; at a goal, extra supporters join in, so the stand visibly fills
+    // with flags. (member.phase is seeded, so who waves is deterministic.)
+    const showFlag = member.hasFlag || (excitement > 0.7 && (member.phase % 1.7) < 0.2);
+    if (showFlag) {
+      const flagScale = 1 + excitement;
       const wave = Math.sin(t * 5 + member.flagPhase) * (2 + excitement * 5);
       ctx.strokeStyle = '#e8e2d4';
       ctx.lineWidth = 1.4;

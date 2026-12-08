@@ -42,9 +42,11 @@ export function renderScoreboard(ctx, state) {
   ctx.textAlign = 'left';
   ctx.fillText(String(state.score.away), CANVAS_WIDTH - 452, 35);
 
-  // Centre: the clock, big, with the half above it.
+  // Centre: the clock, big, with the half above it. 46px so it stays
+  // readable on the contact sheet; the scores sit at x=452/828, so the
+  // ~130px-wide clock (575-705) cannot collide with either side.
   ctx.fillStyle = '#ffd94d';
-  ctx.font = 'bold 38px system-ui, sans-serif';
+  ctx.font = 'bold 46px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(formatScoreboardClock(state), CANVAS_WIDTH / 2, 30);
   ctx.fillStyle = '#bcd0ff';
@@ -90,7 +92,10 @@ export function renderFullTimeScreen(ctx, state) {
   const result = state.result;
   if (!result) return;
   ctx.save();
-  ctx.fillStyle = 'rgba(6, 10, 24, 0.78)';
+  // Lighter dim (0.6, was 0.78) so the pitch and players behind stay
+  // visible; the FULL TIME text, score and button are drawn after this
+  // at full opacity, so they stay fully legible.
+  ctx.fillStyle = 'rgba(6, 10, 24, 0.6)';
   ctx.fillRect(0, 0, CANVAS_WIDTH, 720);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

@@ -58,7 +58,8 @@ export function drawShotLabels(ctx, state) {
     // Lob: the ball high with its shadow on the ground.
     drawLabelChip(ctx, 'Lob + shadow', 960, 210, { x: 1080, y: 258 });
   } else if (state.shotMode === 4) {
-    // Goal: the net rippling where the ball hit it.
+    // Goal: the net rippling where the ball hit it, and the erupting stands.
     drawLabelChip(ctx, 'Net ripple', 1130, 525, { x: 1224, y: 400 });
+    drawLabelChip(ctx, 'Crowd erupts', 640, 118, { x: 560, y: 92 });
   }
 }

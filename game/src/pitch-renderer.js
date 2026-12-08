@@ -219,9 +219,11 @@ function drawPlayer(ctx, state, player, t) {
 }
 
 function drawBall(ctx, ball, t) {
-  // The ball grows with its height, so a lobbed ball reads clearly bigger
-  // than a ground ball even when the screenshot shrinks to the contact sheet.
-  const drawnRadius = BALL_RADIUS * (1 + ball.z / 120);
+  // The ball is drawn ~30% bigger than its physics radius and grows with
+  // its height, so it reads clearly at contact-sheet size and a lobbed ball
+  // reads clearly bigger than a ground ball. Physics is untouched — only
+  // the drawn size and outline change.
+  const drawnRadius = BALL_RADIUS * 1.3 * (1 + ball.z / 120);
 
   // Shadow on the ground: a dark, bold ellipse that stays obvious while the
   // ball is up, so the height reads even in a still image.
@@ -244,14 +246,15 @@ function drawBall(ctx, ball, t) {
     }
   }
 
-  // The ball itself, lifted by its height (z).
+  // The ball itself, lifted by its height (z). Bold black outline so it
+  // stays unmistakable against the pitch at contact-sheet size.
   const ballY = ball.y - ball.z;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(ball.x, ballY, drawnRadius, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#1c1c1c';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 3;
   ctx.stroke();
   // Pentagon dot, spinning with travel so height and spin read at a glance.
   const spin = (t * 3 + ball.x * 0.02) % (Math.PI * 2);
